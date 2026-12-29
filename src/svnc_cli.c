@@ -59,21 +59,22 @@ int main(int argc, char **argv)
 {
 	svnc_options o = { .port = 5900, .timeout_s = 30, .get_password = password, .log = logit };
 	static const struct option lo[] = { { "host", 1, 0, 'h' }, { "port", 1, 0, 'p' }, { "fingerprint", 1, 0, 'f' },
-		{ "client-key", 1, 0, 'k' }, { "allow-legacy", 0, 0, 'l' }, { "password-stdin", 0, 0, 's' }, { "cipher", 1, 0, 'c' }, { 0 } };
+		{ "client-key", 1, 0, 'k' }, { "allow-legacy", 0, 0, 'l' }, { "password-stdin", 0, 0, 's' }, { "cipher", 1, 0, 'c' }, { "dsm-key", 1, 0, 'd' }, { 0 } };
 	int c;
-	while ((c = getopt_long(argc, argv, "h:p:f:k:c:ls", lo, NULL)) != -1)
+	while ((c = getopt_long(argc, argv, "h:p:f:k:c:d:ls", lo, NULL)) != -1)
 		switch (c) {
 		case 'h': o.host = optarg; break;
 		case 'p': o.port = atoi(optarg); break;
 		case 'f': o.fingerprint = optarg; break;
 		case 'k': o.client_key = optarg; break;
+		case 'd': o.dsm_key = optarg; break;
 		case 'c': o.cipher = optarg; break;
 		case 'l': o.allow_legacy_auth = true; break;
 		case 's': from_stdin = true; break;
 		default: return 2;
 		}
 	if (!o.host) {
-		fprintf(stderr, "usage: %s --host IP [--port 5900] [--cipher AES-256-OFB] [--fingerprint SHA256] [--client-key FILE] [--allow-legacy] [--password-stdin]\n", argv[0]);
+		fprintf(stderr, "usage: %s --host IP [--port 5900] [--cipher AES-256-OFB|MSRC4] [--dsm-key rc4.key] [--fingerprint SHA256] [--client-key FILE] [--allow-legacy] [--password-stdin]\n", argv[0]);
 		return 2;
 	}
 	svnc_session *s = svnc_new(&o);

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: remmina-securevnc 1.1.0\n"
+"Project-Id-Version: remmina-securevnc 1.2.0\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -168,11 +168,35 @@ msgstr "A chave RSA do servidor tem só %d bits; conexão recusada"
 msgid "The server RSA key has only %d bits. Enable \"Allow legacy SecureVNC mode\" to accept it"
 msgstr "A chave RSA do servidor tem só %d bits. Marque \"Permitir modo SecureVNC antigo\" para aceitar"
 
-msgid "Cipher used by SecureVNC. The server decides which ones it accepts; if the chosen one is not offered, the connection is refused."
-msgstr "Cifra usada pelo SecureVNC. O servidor define quais aceita; se a escolhida não for oferecida, a conexão é recusada."
-
 msgid "SHA-256 of the server public key. When set, the connection only continues if the key matches.\nIt requires a fixed Server_SecureVNC.pkey on the server; without it UltraVNC creates new keys.\nThe received value is printed in the Remmina log."
 msgstr "SHA-256 da chave pública do servidor. Se preenchida, a conexão só continua quando a chave confere.\nExige um Server_SecureVNC.pkey fixo no servidor; sem ele o UltraVNC cria chaves novas.\nO valor recebido aparece no log do Remmina."
 
 msgid "Accepts method 0x72 and 1024-bit RSA keys from very old servers.\nWith 0x72, anyone listening on the network can try to guess the password. Leave it off unless needed."
 msgstr "Aceita o método 0x72 e chaves RSA de 1024 bits de servidores muito antigos.\nNo 0x72, quem escutar a rede pode tentar descobrir a senha. Deixe desmarcado se não precisar."
+
+msgid "Encryption used by the server. Automatic covers every SecureVNC server; if the chosen cipher is not offered, the connection is refused.\nMSRC4Plugin does not negotiate, so it has to be chosen here. Its encryption is weak."
+msgstr "Criptografia usada pelo servidor. O automático serve para todo servidor SecureVNC; se a cifra escolhida não for oferecida, a conexão é recusada.\nO MSRC4Plugin não negocia, então precisa ser escolhido aqui. A cifra dele é fraca."
+
+msgid "MSRC4Plugin RC4-128 (weak, old servers only)"
+msgstr "MSRC4Plugin RC4-128 (fraca, só para servidores antigos)"
+
+msgid "MSRC4Plugin key (rc4.key)"
+msgstr "Chave do MSRC4Plugin (rc4.key)"
+
+msgid "Could not read %s as a 128-bit MSRC4Plugin key (rc4.key)"
+msgstr "Não foi possível ler %s como chave de 128 bits do MSRC4Plugin (rc4.key)"
+
+msgid "The server is not using MSRC4Plugin; connection refused"
+msgstr "O servidor não está usando o MSRC4Plugin; conexão recusada"
+
+msgid "The MSRC4 key does not match the server, or it uses another DSM plugin"
+msgstr "A chave MSRC4 não confere com a do servidor, ou ele usa outro plugin DSM"
+
+msgid "Wrong password, or the server uses a key file or another DSM plugin"
+msgstr "Senha incorreta, ou o servidor usa um arquivo de chave ou outro plugin DSM"
+
+msgid "MSRC4Plugin: weak encryption (RC4), server identity not verified"
+msgstr "MSRC4Plugin: cifra fraca (RC4), identidade do servidor não verificada"
+
+msgid "With MSRC4Plugin only VNC password authentication is supported"
+msgstr "Com o MSRC4Plugin só há suporte à autenticação por senha VNC"

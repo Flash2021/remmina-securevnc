@@ -25,7 +25,9 @@ typedef struct {
 	int timeout_s;             /* 0 = 30 s */
 	const char *fingerprint;   /* SHA-256 da chave do servidor (hex, ':' opcional) ou NULL */
 	const char *client_key;    /* arquivo *_Viewer_ClientAuth.pkey ou NULL */
-	const char *cipher;        /* nome exato (ex.: "AES-256-OFB") ou NULL = a mais forte oferecida */
+	const char *cipher;        /* nome exato (ex.: "AES-256-OFB") ou NULL = a mais forte oferecida;
+	                            * "MSRC4" = MSRC4Plugin, que não negocia: precisa ser escolhido */
+	const char *dsm_key;       /* rc4.key do MSRC4Plugin, ou NULL para derivar da senha VNC */
 	bool allow_legacy_auth;    /* aceita 0x72 e RSA < 2048 */
 	/* Devolve a senha alocada com malloc (será apagada e liberada), ou NULL se cancelada. */
 	char *(*get_password)(void *user, bool passphrase);

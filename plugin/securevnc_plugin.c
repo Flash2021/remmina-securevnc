@@ -1174,6 +1174,7 @@ static gboolean remmina_plugin_svnc_connect(RemminaProtocolWidget *gp, rfbClient
 	gchar *keyfile = g_strdup(remmina_plugin_service->file_get_string(remminafile, "svnc_clientkey"));
 	gchar *fp = g_strdup(remmina_plugin_service->file_get_string(remminafile, "svnc_fingerprint"));
 	gchar *cipher = g_strdup(remmina_plugin_service->file_get_string(remminafile, "svnc_cipher"));
+	gchar *dsmkey = g_strdup(remmina_plugin_service->file_get_string(remminafile, "svnc_dsmkey"));
 	svnc_options opt = {
 		.host			= host,
 		.port			= port,
@@ -1181,6 +1182,7 @@ static gboolean remmina_plugin_svnc_connect(RemminaProtocolWidget *gp, rfbClient
 		.fingerprint		= fp,
 		.client_key		= keyfile,
 		.cipher			= cipher,
+		.dsm_key		= dsmkey,
 		.allow_legacy_auth	= remmina_plugin_service->file_get_int(remminafile, "svnc_legacy", FALSE),
 		.get_password		= remmina_plugin_svnc_password,
 		.should_stop		= remmina_plugin_svnc_should_stop,
@@ -1198,6 +1200,7 @@ static gboolean remmina_plugin_svnc_connect(RemminaProtocolWidget *gp, rfbClient
 	g_free(keyfile);
 	g_free(fp);
 	g_free(cipher);
+	g_free(dsmkey);
 	pthread_cleanup_push(remmina_plugin_svnc_cleanup, s);
 	if (s) {
 		st = svnc_handshake(s);
@@ -2088,9 +2091,10 @@ static gpointer svnc_cipher_list[] =
 	"3AES-128-CFB8", "SecureVNC 3AES-128-CFB8",
 	"AES-128-CFB8", "SecureVNC AES-128-CFB8",
 	"AES-128-OFB", "SecureVNC AES-128-OFB",
+	"MSRC4", S_("MSRC4Plugin RC4-128 (weak, old servers only)"),
 	NULL
 };
-#define SVNC_CIPHER_TIP S_("Cipher used by SecureVNC. The server decides which ones it accepts; if the chosen one is not offered, the connection is refused.")
+#define SVNC_CIPHER_TIP S_("Encryption used by the server. Automatic covers every SecureVNC server; if the chosen cipher is not offered, the connection is refused.\nMSRC4Plugin does not negotiate, so it has to be chosen here. Its encryption is weak.")
 #define SVNC_FP_TIP S_("SHA-256 of the server public key. When set, the connection only continues if the key matches.\nIt requires a fixed Server_SecureVNC.pkey on the server; without it UltraVNC creates new keys.\nThe received value is printed in the Remmina log.")
 #define SVNC_LEGACY_TIP S_("Accepts method 0x72 and 1024-bit RSA keys from very old servers.\nWith 0x72, anyone listening on the network can try to guess the password. Leave it off unless needed.")
 
@@ -2157,6 +2161,7 @@ static RemminaProtocolSetting remmina_plugin_vnc_advanced_settings[] =
 	{ REMMINA_PROTOCOL_SETTING_TYPE_SELECT, "svnc_cipher", S_("Encryption package"), FALSE, svnc_cipher_list, SVNC_CIPHER_TIP },
 	{ REMMINA_PROTOCOL_SETTING_TYPE_TEXT,  "svnc_fingerprint", S_("Server fingerprint (SHA-256)"), FALSE, NULL, SVNC_FP_TIP },
 	{ REMMINA_PROTOCOL_SETTING_TYPE_FILE,  "svnc_clientkey", S_("Client key (*_Viewer_ClientAuth.pkey)"), FALSE, NULL, NULL },
+	{ REMMINA_PROTOCOL_SETTING_TYPE_FILE,  "svnc_dsmkey", S_("MSRC4Plugin key (rc4.key)"), FALSE, NULL, NULL },
 	{ REMMINA_PROTOCOL_SETTING_TYPE_CHECK, "svnc_legacy", S_("Allow legacy SecureVNC mode"), FALSE, NULL, SVNC_LEGACY_TIP },
 	{ REMMINA_PROTOCOL_SETTING_TYPE_TEXT,  "encodings",	   N_("Override pre-set VNC encodings"),	       FALSE, NULL, vncencodings_tooltip },
 	{ REMMINA_PROTOCOL_SETTING_TYPE_TEXT,  "aspect_ratio", N_("Dynamic resolution enforced aspect ratio"), FALSE, NULL, aspect_ratio_tooltip },
@@ -2224,7 +2229,8 @@ static void svnc_translate(void)
 	setlocale(LC_MESSAGES, "");
 	bindtextdomain(SVNC_DOMAIN, SVNC_LOCALEDIR);
 	bind_textdomain_codeset(SVNC_DOMAIN, "UTF-8");
-	svnc_cipher_list[1] = (gpointer)dgettext(SVNC_DOMAIN, svnc_cipher_list[1]);
+	for (int i = 1; svnc_cipher_list[i - 1]; i += 2)
+		svnc_cipher_list[i] = (gpointer)dgettext(SVNC_DOMAIN, svnc_cipher_list[i]);
 	for (RemminaProtocolSetting *o = remmina_plugin_vnc_advanced_settings; o->type != REMMINA_PROTOCOL_SETTING_TYPE_END; o++) {
 		if (!o->name || !g_str_has_prefix(o->name, "svnc_"))
 			continue;

@@ -13,4 +13,5 @@ jobs:
             libssl-dev libgtk-3-dev libvncserver-dev remmina-dev
       - uses: actions/checkout@v4
       - run: cmake -S . -B build && cmake --build build -j"$(nproc)"
+      - run: gcc -g -fsanitize=address,undefined tests/filter_test.c src/dsm_classic.c -lcrypto -o /tmp/ft && /tmp/ft
       - run: test -f build/remmina-plugin-securevnc.so

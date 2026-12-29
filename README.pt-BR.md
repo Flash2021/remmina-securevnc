@@ -3,7 +3,7 @@
 [English](README.md)
 
 Plugin nativo que acessa, dentro do Remmina, servidores UltraVNC protegidos por
-`SecureVNCPlugin.dsm`/`SecureVNCPlugin64.dsm`. Não usa Wine nem o UltraVNC Viewer.
+`SecureVNCPlugin.dsm`/`SecureVNCPlugin64.dsm`, e os antigos que usam `MSRC4Plugin`. Não usa Wine nem o UltraVNC Viewer.
 Ele acrescenta o protocolo **SecureVNC (UltraVNC DSM)** e não altera o plugin VNC original.
 
 Feito para Remmina 1.4.43, LibVNCClient 0.9.15 e OpenSSL 3.5 (Ubuntu 26.04 AMD64).
@@ -28,6 +28,8 @@ Opções na aba Avançado:
 
 - **Pacote de criptografia**: automático (a mais forte oferecida) ou uma cifra fixa. O servidor
   define quais aceita; se a escolhida não for oferecida, a conexão é recusada com a lista dele.
+  O `MSRC4Plugin` não negocia, então precisa ser escolhido aqui; o automático nunca o usa.
+- **Chave do MSRC4Plugin**: o `rc4.key` (128 bits) do servidor, se ele usar um. Sem ele, a chave vem da senha VNC.
 - **Impressão digital do servidor**: ver "Segurança".
 - **Chave de cliente**: `*_Viewer_ClientAuth.pkey`, se o servidor exigir.
 - **Permitir modo SecureVNC antigo**: método 0x72 e RSA de 1024 bits. Desligado por padrão.
@@ -54,6 +56,8 @@ Aguarde um ou dois minutos sem tentar. Evite sondagens repetidas.
   Para evitar isso, gere no Windows um `Server_SecureVNC.pkey` fixo (configuração do
   plugin DSM) e preencha a impressão digital no perfil. Sem o arquivo fixo, o servidor
   cria uma chave nova quando reinicia ou a cada conexão, e a impressão muda.
+- O MSRC4Plugin é fraco: RC4 com a mesma sequência em toda conexão e sem conferir o servidor.
+  Use só com servidores que não podem usar SecureVNC, em rede confiável.
 - Senhas e chaves não são gravadas em log.
 
 ## Compatibilidade
@@ -62,10 +66,20 @@ Aguarde um ou dois minutos sem tentar. Evite sondagens repetidas.
 |---|---|
 | `SecureVNCPlugin64.dsm` 2.6 | testado |
 | `SecureVNCPlugin.dsm` (32 bits) | mesmo protocolo; não testado |
-| `MSRC4Plugin`, `AESV3`, `ARC4` e outros | não suportado: cada um tem protocolo próprio |
+| `MSRC4Plugin` 1.2.x / 1.4.0 | testado com o plugin compilado do código do UltraVNC; só RC4 de 128 bits e login por senha VNC |
+| `AESV2`, `AESV3`, `ARC4`, `ARC4V3` | não suportado: não havia cópia original para testar |
 
 Um arquivo `.dsm` é uma biblioteca do Windows e não pode ser carregado no Linux; por isso
 o plugin reimplementa o protocolo.
+
+Sobre o MSRC4Plugin:
+
+- O UltraVNC recente se recusa a carregá-lo (exige funções que ele não tem), então só serve para
+  servidores antigos. O teste usou o UltraVNC 1.4.3, com funções vazias acrescentadas ao plugin
+  para ele carregar; servidores realmente antigos não foram testados.
+- Nesse teste, o UltraVNC 1.4.3 entregou ao plugin uma senha VNC corrompida; o modo senha foi
+  conferido com a senha certa fornecida por essas funções. Se a senha falhar, prefira o `rc4.key`.
+- Nesse modo a imagem usa só ZRLE, Hextile, Raw e CopyRect.
 
 ## Fora do escopo
 
@@ -86,6 +100,8 @@ Requer `wine`, `g++-mingw-w64-x86-64` e `tigervnc-standalone-server`, só para t
 - `src/svnc_cli.c`: ferramenta `svnc-test`
 - `plugin/`: plugin do Remmina, derivado do `vnc_plugin.c` v1.4.43
 - `lab/`, `tests/`: servidor de laboratório e testes
+- `src/dsm_classic.c`: MSRC4Plugin e filtro do modo DSM antigo
+- `tests/msrc4_server.py`, `tests/filter_test.c`: testes desse modo, sem Wine
 - `po/`: traduções
 - `docs/PROTOCOLO.md`: descrição do protocolo
 

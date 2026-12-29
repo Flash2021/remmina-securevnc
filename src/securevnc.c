@@ -3,7 +3,9 @@
 #define _GNU_SOURCE
 #include "securevnc.h"
 #include "svnc_crypto.h"
+#include "dsm_classic.h"
 #include <openssl/crypto.h>
+#include <openssl/rand.h>
 #include <openssl/x509.h>
 #include <ctype.h>
 #include <errno.h>
@@ -34,11 +36,13 @@
 
 struct svnc_session {
 	svnc_options o;
-	char *host, *want_fp, *client_key, *want_cipher;
+	char *host, *want_fp, *client_key, *want_cipher, *dsm_key;
 	int fd;
 	bool encrypted;     /* handshake concluído: passa pela cifra */
 	bool more_auth;     /* servidor pediu outra autenticação (MS-Logon) */
 	svnc_stream rx, tx;
+	bool classic;       /* MSRC4: o fluxo todo passa por rc_rx/rc_tx */
+	rc4_state rc_rx, rc_tx;
 	const char *cipher;
 	char fp[65];
 	char err[512];
@@ -88,7 +92,8 @@ svnc_session *svnc_new(const svnc_options *opt)
 	s->want_fp = dup0(opt->fingerprint);
 	s->client_key = dup0(opt->client_key);
 	s->want_cipher = dup0(opt->cipher);
-	s->o.host = s->o.fingerprint = s->o.client_key = s->o.cipher = NULL;
+	s->dsm_key = dup0(opt->dsm_key);
+	s->o.host = s->o.fingerprint = s->o.client_key = s->o.cipher = s->o.dsm_key = NULL;
 	return s;
 }
 
@@ -104,12 +109,30 @@ void svnc_free(svnc_session *s)
 	free(s->want_fp);
 	free(s->client_key);
 	free(s->want_cipher);
+	free(s->dsm_key);
+	OPENSSL_cleanse(s, sizeof(*s));
 	free(s);
 }
 
 const char *svnc_error(const svnc_session *s) { return s->err; }
 const char *svnc_cipher(const svnc_session *s) { return s->cipher ? s->cipher : ""; }
 const char *svnc_fingerprint(const svnc_session *s) { return s->fp; }
+
+static bool decrypt(svnc_session *s, uint8_t *b, size_t n)
+{
+	if (!s->classic)
+		return svnc_stream_apply(&s->rx, b, n);
+	rc4_apply(&s->rc_rx, b, n);
+	return true;
+}
+
+static bool encrypt(svnc_session *s, uint8_t *b, size_t n)
+{
+	if (!s->classic)
+		return svnc_stream_apply(&s->tx, b, n);
+	rc4_apply(&s->rc_tx, b, n);
+	return true;
+}
 
 /* ---- rede com prazo e cancelamento ---- */
 
@@ -156,7 +179,7 @@ static svnc_status rd(svnc_session *s, void *buf, size_t n)
 			return fail(s, SVNC_ERR_FATAL, _("Network error: %s"), strerror(errno));
 		}
 	}
-	if (s->encrypted && !svnc_stream_apply(&s->rx, buf, n))
+	if (s->encrypted && !decrypt(s, buf, n))
 		return fail(s, SVNC_ERR_FATAL, _("Could not decrypt server data"));
 	return SVNC_OK;
 }
@@ -166,7 +189,7 @@ static svnc_status wr(svnc_session *s, uint8_t *buf, size_t n)
 {
 	size_t sent = 0;
 	int64_t dl = now_ms() + s->o.timeout_s * 1000LL;
-	if (s->encrypted && !svnc_stream_apply(&s->tx, buf, n))
+	if (s->encrypted && !encrypt(s, buf, n))
 		return fail(s, SVNC_ERR_FATAL, _("Could not encrypt data"));
 	while (sent < n) {
 		ssize_t r = send(s->fd, buf + sent, n - sent, MSG_NOSIGNAL);
@@ -405,8 +428,113 @@ end:
 	return st;
 }
 
+static svnc_status auth_result(svnc_session *s, bool reason)
+{
+	uint8_t r[4];
+	svnc_status st = rd(s, r, 4);
+	if (st)
+		return st;
+	if (!(r[0] | r[1] | r[2] | r[3]))
+		return SVNC_OK;
+	return reason ? read_reason(s, SVNC_ERR_AUTH, _("Authentication refused")) :
+			fail(s, SVNC_ERR_AUTH, _("Authentication refused"));
+}
+
+/* MSRC4Plugin: sem negociação; cada lado manda 27 bytes e cifra tudo, inclusive a versão RFB. */
+static svnc_status classic_handshake(svnc_session *s)
+{
+	uint8_t key[16], hd[MSRC4_HEADER], v[13] = { 0 }, types[255], n, type = 0;
+	char *pw = NULL;
+	int maj, min;
+	svnc_status st;
+
+	if (s->dsm_key ? !msrc4_key_from_file(s->dsm_key, key) : false)
+		return fail(s, SVNC_ERR_FATAL, _("Could not read %s as a 128-bit MSRC4Plugin key (rc4.key)"), s->dsm_key);
+	if (!s->dsm_key && ((st = ask_password(s, false, &pw)) ||
+			    (!msrc4_key_from_password(pw, key) && (st = fail(s, SVNC_ERR_FATAL, _("Could not generate the session keys"))))))
+		goto end;
+	rc4_init(&s->rc_rx, key, sizeof(key));
+	s->rc_tx = s->rc_rx;
+	OPENSSL_cleanse(key, sizeof(key));
+	s->classic = true;
+	s->cipher = "MSRC4 (RC4-128)";
+	/* primeiro só 12 bytes: um servidor sem o plugin manda a versão e fica esperando */
+	if ((st = do_connect(s)) || (st = rd(s, hd, 12)))
+		goto end;
+	if (!memcmp(hd, "RFB 003.", 8)) {
+		st = fail(s, SVNC_ERR_FATAL, _("The server is not using MSRC4Plugin; connection refused"));
+		goto end;
+	}
+	if ((st = rd(s, hd + 12, sizeof(hd) - 12)))
+		goto end;
+	RAND_bytes(hd, sizeof(hd));
+	if ((st = wr(s, hd, sizeof(hd))))
+		goto end;
+	s->encrypted = true;
+	if ((st = rd(s, v, 12)))
+		goto end;
+	if (sscanf((char *)v, "RFB %3d.%3d\n", &maj, &min) != 2 || maj != 3) {
+		st = s->dsm_key ? fail(s, SVNC_ERR_FATAL, _("The MSRC4 key does not match the server, or it uses another DSM plugin")) :
+				  fail(s, SVNC_ERR_AUTH, _("Wrong password, or the server uses a key file or another DSM plugin"));
+		goto end;
+	}
+	logmsg(s, _("MSRC4Plugin: weak encryption (RC4), server identity not verified"));
+	/* 3.4, 3.6, 3.14 e 3.16 são variantes antigas do UltraVNC sobre o RFB 3.3 */
+	bool list = min == 7 || min == 8;
+	uint8_t hello[13];
+	snprintf((char *)hello, sizeof(hello), "RFB 003.%03d\n", list ? min : 3);
+	if ((st = wr(s, hello, 12)))
+		goto end;
+	if (list) {
+		if ((st = rd(s, &n, 1)))
+			goto end;
+		if (!n) {
+			st = read_reason(s, SVNC_ERR_FATAL, _("The server refused the connection before authentication"));
+			goto end;
+		}
+		if ((st = rd(s, types, n)))
+			goto end;
+		for (int i = 0; i < n; i++)
+			if (types[i] == 2 || (types[i] == 1 && !type))
+				type = types[i];
+		if (type && (st = wr(s, (uint8_t[]){ type }, 1)))
+			goto end;
+	} else {
+		if ((st = rd(s, types, 4)))
+			goto end;
+		if (!(types[0] | types[1] | types[2]))
+			type = types[3];
+		if (!type) {
+			st = read_reason(s, SVNC_ERR_FATAL, _("The server refused the connection before authentication"));
+			goto end;
+		}
+	}
+	if (type == 2) {
+		uint8_t ch[16];
+		if ((st = rd(s, ch, 16)) || (!pw && (st = ask_password(s, false, &pw))))
+			goto end;
+		if (!vnc_auth_response(pw, ch)) {
+			st = fail(s, SVNC_ERR_FATAL, _("Could not encrypt data"));
+			goto end;
+		}
+		if ((st = wr(s, ch, 16)) || (st = auth_result(s, min == 8)))
+			goto end;
+	} else if (type == 1) {
+		st = min == 8 ? auth_result(s, true) : SVNC_OK;
+	} else {
+		st = fail(s, SVNC_ERR_FATAL, _("With MSRC4Plugin only VNC password authentication is supported"));
+	}
+end:
+	OPENSSL_cleanse(key, sizeof(key));
+	wipe(pw);
+	return st;
+}
+
 svnc_status svnc_handshake(svnc_session *s)
 {
+	if (s->want_cipher && !strcmp(s->want_cipher, "MSRC4"))
+		return classic_handshake(s);
+
 	uint8_t v[13] = { 0 }, n, types[255], scheme = 0, r[4];
 	svnc_status st;
 	bool plugin = false;
@@ -462,16 +590,22 @@ svnc_status svnc_handshake(svnc_session *s)
 
 /* ---- ponte: processo local (RFB comum) <-> servidor (cifrado) ---- */
 
-typedef struct { uint8_t b[65536]; size_t off, len; } pipebuf;
+#define CHUNK 65536
+typedef struct { uint8_t b[CHUNK + DSM_SLACK]; size_t off, len; dsm_filter f; } pipebuf;
 typedef struct { svnc_session *s; int local; pipebuf up, down; } bridge;
 
 /* 1 = ok, 0 = fim ou erro */
-static int fill(int fd, pipebuf *p, svnc_stream *c)
+static int fill(int fd, pipebuf *p, svnc_session *s, bool down)
 {
-	ssize_t r = recv(fd, p->b, sizeof(p->b), 0);
+	long r = recv(fd, p->b, CHUNK, 0);
 	if (r < 0)
 		return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
-	if (r == 0 || !svnc_stream_apply(c, p->b, (size_t)r))
+	if (r == 0 || (down && !decrypt(s, p->b, (size_t)r)))
+		return 0;
+	if (s->classic && (r = down ? dsm_filter_server(&p->f, p->b, (size_t)r) :
+				      dsm_filter_client(&p->f, p->b, (size_t)r)) < 0)
+		return 0;
+	if (!down && !encrypt(s, p->b, (size_t)r))
 		return 0;
 	p->off = 0;
 	p->len = (size_t)r;
@@ -539,9 +673,9 @@ static void *bridge_main(void *arg)
 			break;
 		if ((p[1].revents & POLLOUT) && !drain(b->local, &b->down))
 			break;
-		if (!b->down.len && (p[0].revents & (POLLIN | POLLHUP)) && !fill(s->fd, &b->down, &s->rx))
+		if (!b->down.len && (p[0].revents & (POLLIN | POLLHUP)) && !fill(s->fd, &b->down, s, true))
 			break;
-		if (!b->up.len && (p[1].revents & POLLIN) && !fill(b->local, &b->up, &s->tx))
+		if (!b->up.len && (p[1].revents & POLLIN) && !fill(b->local, &b->up, s, false))
 			break;
 	}
 end:
@@ -567,10 +701,12 @@ int svnc_start_bridge(svnc_session *s)
 		return -1;
 	}
 	b->local = sv[1];
+	dsm_filter_init(&b->down.f, true);
+	dsm_filter_init(&b->up.f, false);
 	if (!(b->s = malloc(sizeof(*s))))
 		goto bad;
 	*b->s = *s;
-	b->s->host = b->s->want_fp = b->s->client_key = b->s->want_cipher = NULL;
+	b->s->host = b->s->want_fp = b->s->client_key = b->s->want_cipher = b->s->dsm_key = NULL;
 	memset(&b->s->o, 0, sizeof(b->s->o));
 	sigfillset(&all);
 	pthread_sigmask(SIG_SETMASK, &all, &old);

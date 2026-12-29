@@ -50,3 +50,16 @@ A assinatura é RSA-SHA1 sobre `DER || segredo`, ou vazia.
 A LibVNCClient não permite trocar o transporte por fora. A ponte entrega a ela um lado de um
 `socketpair` já em texto claro, dentro do mesmo processo, com RFB 3.8 e método "None"; se o
 servidor pede outra autenticação (MS-Logon II), a lista dele segue direto à LibVNCClient.
+
+## MSRC4Plugin (modo DSM antigo)
+
+Levantado de `DSMPlugin/MSRC4Plugin`, `vsocket.cpp`, `vncclient.cpp` e do visualizador do UltraVNC.
+
+- Cada lado envia 27 bytes (salt[11] e IV[16], sem uso no RC4) e cifra todo o resto com RC4-128,
+  desde a versão RFB. A chave é a mesma nos dois sentidos.
+- Chave: MD5 da senha VNC (até 8 caracteres), ou arquivo `rc4.key`: `"128-bit"`, u32 76 e um
+  SIMPLEBLOB da CryptoAPI, com a chave invertida no deslocamento 23.
+- Autenticação RFB comum (tipo 2) dentro do canal.
+- Depois do ServerInit o RFB muda: toda mensagem, nos dois sentidos, vem precedida de uma cópia
+  do byte de tipo; e cada retângulo codificado traz, após o cabeçalho de 12 bytes, um u32 com o
+  tamanho dos dados. CopyRect e pseudocodificações não têm esse tamanho.

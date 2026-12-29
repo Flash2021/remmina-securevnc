@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(remmina-securevnc VERSION 1.1.0 LANGUAGES C)
+project(remmina-securevnc VERSION 1.2.0 LANGUAGES C)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
@@ -18,7 +18,7 @@ set(SVNC_DOMAIN "remmina-securevnc")
 set(SVNC_LOCALEDIR "/usr/share/locale" CACHE PATH "Translations folder")
 add_compile_definitions(SVNC_DOMAIN="${SVNC_DOMAIN}" SVNC_LOCALEDIR="${SVNC_LOCALEDIR}")
 
-add_library(securevnc STATIC src/securevnc.c src/svnc_crypto.c)
+add_library(securevnc STATIC src/securevnc.c src/svnc_crypto.c src/dsm_classic.c)
 target_include_directories(securevnc PUBLIC src)
 target_link_libraries(securevnc PUBLIC PkgConfig::CRYPTO Threads::Threads)
 
