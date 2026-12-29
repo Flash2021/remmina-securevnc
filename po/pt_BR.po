@@ -1,0 +1,178 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: remmina-securevnc 1.1.0\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Unknown DSM plugin (id %u); this client only speaks SecureVNC"
+msgstr "Plugin DSM desconhecido (id %u); este cliente só fala SecureVNC"
+
+msgid "SecureVNC protocol version %u is not supported"
+msgstr "Versão %u do protocolo SecureVNC não suportada"
+
+msgid "Invalid SecureVNC challenge"
+msgstr "Desafio SecureVNC inválido"
+
+msgid "The server uses the weak 56-bit key option, which is not supported"
+msgstr "O servidor usa a opção de chave fraca de 56 bits, não suportada"
+
+msgid "Truncated SecureVNC challenge"
+msgstr "Desafio SecureVNC truncado"
+
+msgid "Invalid server RSA key size"
+msgstr "Chave RSA do servidor com tamanho inválido"
+
+msgid "Could not generate the session keys"
+msgstr "Falha ao gerar as chaves da sessão"
+
+msgid "The server requires the client key \"%s_Viewer_ClientAuth.pkey\""
+msgstr "O servidor exige a chave de cliente \"%s_Viewer_ClientAuth.pkey\""
+
+msgid "Could not sign with the client key"
+msgstr "Falha ao assinar com a chave de cliente"
+
+msgid "Could not encrypt the session key"
+msgstr "Falha ao cifrar a chave da sessão"
+
+msgid "Connection cancelled"
+msgstr "Conexão cancelada"
+
+msgid "Timed out waiting for the server"
+msgstr "Tempo esgotado aguardando o servidor"
+
+msgid "Network error: %s"
+msgstr "Erro de rede: %s"
+
+msgid "The server closed the connection during the handshake"
+msgstr "O servidor encerrou a conexão durante a negociação"
+
+msgid "Could not decrypt server data"
+msgstr "Falha ao decifrar dados do servidor"
+
+msgid "Could not encrypt data"
+msgstr "Falha ao cifrar dados"
+
+msgid "Could not connect to %s:%d: %s"
+msgstr "Não foi possível conectar a %s:%d: %s"
+
+msgid "Enter the server address"
+msgstr "Informe o endereço do servidor"
+
+msgid "Socket path too long"
+msgstr "Caminho de soquete longo demais"
+
+msgid "Address \"%s\" not found: %s"
+msgstr "Endereço \"%s\" não encontrado: %s"
+
+msgid "Could not compute the fingerprint"
+msgstr "Falha ao calcular a impressão digital"
+
+msgid "SecureVNC: server key SHA-256 fingerprint: %s"
+msgstr "SecureVNC: impressão digital SHA-256 da chave do servidor: %s"
+
+msgid "The configured fingerprint is invalid (expected a hexadecimal SHA-256)"
+msgstr "Impressão digital configurada é inválida (esperado SHA-256 em hexadecimal)"
+
+msgid "The server key does NOT match the configured fingerprint. Received: %s"
+msgstr "A chave do servidor NÃO confere com a impressão digital configurada. Recebida: %s"
+
+msgid "Authentication cancelled"
+msgstr "Autenticação cancelada"
+
+msgid "Out of memory"
+msgstr "Memória insuficiente"
+
+msgid "Wrong password"
+msgstr "Senha incorreta"
+
+msgid "Could not read the server key"
+msgstr "Falha ao ler a chave do servidor"
+
+msgid "Invalid server public key"
+msgstr "Chave pública do servidor inválida"
+
+msgid "Could not read the client key %s"
+msgstr "Não foi possível ler a chave de cliente %s"
+
+msgid "SecureVNC: method 0x%02x, %s, RSA-%d%s"
+msgstr "SecureVNC: método 0x%02x, %s, RSA-%d%s"
+
+msgid ", client key"
+msgstr ", chave de cliente"
+
+msgid "The server did not answer as VNC"
+msgstr "O servidor não respondeu como VNC"
+
+msgid "RFB protocol %d.%d is not supported with SecureVNC (minimum 3.7)"
+msgstr "Protocolo RFB %d.%d não suportado com SecureVNC (mínimo 3.7)"
+
+msgid "The server refused the connection before authentication"
+msgstr "O servidor recusou a conexão antes da autenticação"
+
+msgid "The server does not offer SecureVNC; unencrypted connection refused"
+msgstr "O servidor não oferece SecureVNC; conexão sem criptografia recusada"
+
+msgid "SecureVNC: channel ready; the server requests additional authentication"
+msgstr "SecureVNC: canal pronto; o servidor pede autenticação adicional"
+
+msgid "Authentication refused"
+msgstr "Autenticação recusada"
+
+msgid "Too many authentication attempts; wait and try again"
+msgstr "Muitas tentativas de autenticação; aguarde e tente de novo"
+
+msgid "Unexpected authentication result (0x%08x)"
+msgstr "Resposta de autenticação inesperada (0x%08x)"
+
+msgid "Could not create the local bridge"
+msgstr "Falha ao criar a ponte local"
+
+msgid "Could not start the local bridge"
+msgstr "Falha ao iniciar a ponte local"
+
+msgid "The SecureVNC connection was closed by the server or the network"
+msgstr "A conexão SecureVNC foi encerrada pelo servidor ou pela rede"
+
+msgid "Server fingerprint (SHA-256)"
+msgstr "Impressão digital do servidor (SHA-256)"
+
+msgid "Client key (*_Viewer_ClientAuth.pkey)"
+msgstr "Chave de cliente (*_Viewer_ClientAuth.pkey)"
+
+msgid "Allow legacy SecureVNC mode"
+msgstr "Permitir modo SecureVNC antigo"
+
+msgid "Encryption package"
+msgstr "Pacote de criptografia"
+
+msgid "Automatic (strongest offered)"
+msgstr "Automático (a mais forte oferecida)"
+
+msgid "The server does not offer AES (options 0x%08x)"
+msgstr "O servidor não oferece AES (opções 0x%08x)"
+
+msgid "The server does not offer %s. It offers: %s"
+msgstr "O servidor não oferece %s. Ele oferece: %s"
+
+msgid "The server only offers the legacy SecureVNC method (0x72). Enable \"Allow legacy SecureVNC mode\" to accept it"
+msgstr "O servidor só oferece o método SecureVNC antigo (0x72). Marque \"Permitir modo SecureVNC antigo\" para aceitar"
+
+msgid "The server only offers legacy SecureVNC authentication, which exposes the password to offline attacks. Enable \"Allow legacy SecureVNC mode\" to accept it"
+msgstr "O servidor só oferece a autenticação SecureVNC antiga, que expõe a senha a ataques offline. Marque \"Permitir modo SecureVNC antigo\" para aceitar"
+
+msgid "The server RSA key has only %d bits; connection refused"
+msgstr "A chave RSA do servidor tem só %d bits; conexão recusada"
+
+msgid "The server RSA key has only %d bits. Enable \"Allow legacy SecureVNC mode\" to accept it"
+msgstr "A chave RSA do servidor tem só %d bits. Marque \"Permitir modo SecureVNC antigo\" para aceitar"
+
+msgid "Cipher used by SecureVNC. The server decides which ones it accepts; if the chosen one is not offered, the connection is refused."
+msgstr "Cifra usada pelo SecureVNC. O servidor define quais aceita; se a escolhida não for oferecida, a conexão é recusada."
+
+msgid "SHA-256 of the server public key. When set, the connection only continues if the key matches.\nIt requires a fixed Server_SecureVNC.pkey on the server; without it UltraVNC creates new keys.\nThe received value is printed in the Remmina log."
+msgstr "SHA-256 da chave pública do servidor. Se preenchida, a conexão só continua quando a chave confere.\nExige um Server_SecureVNC.pkey fixo no servidor; sem ele o UltraVNC cria chaves novas.\nO valor recebido aparece no log do Remmina."
+
+msgid "Accepts method 0x72 and 1024-bit RSA keys from very old servers.\nWith 0x72, anyone listening on the network can try to guess the password. Leave it off unless needed."
+msgstr "Aceita o método 0x72 e chaves RSA de 1024 bits de servidores muito antigos.\nNo 0x72, quem escutar a rede pode tentar descobrir a senha. Deixe desmarcado se não precisar."

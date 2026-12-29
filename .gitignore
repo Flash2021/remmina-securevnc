@@ -1,0 +1,5 @@
+build/
+*.dsm
+*.exe
+*.pkey
+*.pubkey
