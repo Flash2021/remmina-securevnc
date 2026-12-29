@@ -65,8 +65,8 @@ Aguarde um ou dois minutos sem tentar. Evite sondagens repetidas.
 | Plugin DSM do servidor | Situação |
 |---|---|
 | `SecureVNCPlugin64.dsm` 2.6 | testado |
-| `SecureVNCPlugin.dsm` (32 bits) | mesmo protocolo; não testado |
-| `MSRC4Plugin` 1.2.x / 1.4.0 | testado com o plugin compilado do código do UltraVNC; só RC4 de 128 bits e login por senha VNC |
+| `SecureVNCPlugin.dsm` (32 bits) | testado |
+| `MSRC4Plugin` 1.2.x / 1.4.0 | arquivo de chave e senha conferidos com o binário oficial 1.2.4; sessão completa com o plugin compilado do código do UltraVNC. Só RC4 de 128 bits e login por senha VNC |
 | `AESV2`, `AESV3`, `ARC4`, `ARC4V3` | não suportado: não havia cópia original para testar |
 
 Um arquivo `.dsm` é uma biblioteca do Windows e não pode ser carregado no Linux; por isso
@@ -91,7 +91,7 @@ cifras RC4, Blowfish, IDEA e CAST5 (o próprio DSM 2.6 já não as executa).
     tests/lab.sh build/svnc-test ~/SecureVNC/SecureVNCPlugin64.dsm /tmp/lab
 
 Carrega o DSM real no Wine como servidor em localhost e confere 30 casos.
-Requer `wine`, `g++-mingw-w64-x86-64` e `tigervnc-standalone-server`, só para testar.
+Requer `wine`, `g++-mingw-w64-x86-64` (ou `g++-mingw-w64-i686` para o DSM de 32 bits) e `tigervnc-standalone-server`, só para testar.
 
 ## Estrutura
 

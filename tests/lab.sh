@@ -1,6 +1,6 @@
 #!/bin/bash
 # Testa svnc-test contra o SecureVNCPlugin64.dsm real, carregado no Wine em localhost.
-# uso: tests/lab.sh <svnc-test> <SecureVNCPlugin64.dsm> <pasta de trabalho>
+# uso: tests/lab.sh <svnc-test> <SecureVNCPlugin.dsm ou SecureVNCPlugin64.dsm> <pasta de trabalho>
 # Requer: wine, mingw-w64, Xtigervnc (ou XTIGERVNC=/caminho).
 set -u
 AQUI=$(cd "$(dirname "$0")" && pwd); CLI=$(realpath "$1"); DSM=$(realpath "$2"); W=$3; mkdir -p "$W"; W=$(realpath "$W")
@@ -8,7 +8,8 @@ XT=${XTIGERVNC:-Xtigervnc}
 export WINEPREFIX=${WINEPREFIX:-$W/wine} WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 PIDS=(); trap 'for p in "${PIDS[@]}"; do kill $p 2>/dev/null; done' EXIT
 [ -d "$WINEPREFIX" ] || env -u DISPLAY -u WAYLAND_DISPLAY wine wineboot -i >/dev/null 2>&1
-x86_64-w64-mingw32-g++ -O1 -static -o "$W/lab_server.exe" "$AQUI/../lab/lab_server.cpp" -lws2_32 || exit 1
+CXX=x86_64-w64-mingw32-g++; file -L "$DSM" | grep -q "PE32 " && CXX=i686-w64-mingw32-g++
+$CXX -O1 -static -o "$W/lab_server.exe" "$AQUI/../lab/lab_server.cpp" -lws2_32 || exit 1
 "$XT" :78 -rfbport 5978 -localhost -SecurityTypes None -geometry 1024x768 -depth 24 >"$W/x.log" 2>&1 & PIDS+=($!)
 sleep .5; kill -0 $! 2>/dev/null || { echo "Xtigervnc não iniciou (porta 5978 ou tela :78 em uso?)"; cat "$W/x.log"; exit 1; }
 # pasta com chave de autenticação de cliente

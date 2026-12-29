@@ -1,4 +1,4 @@
-// Chama o SecureVNCPlugin64.dsm real pela posição na vtable (ABI MSVC x64),
+// Chama o SecureVNCPlugin real (32 ou 64 bits) pela posição na vtable (ABI MSVC),
 // porque o MinGW gera dois destrutores virtuais e deslocaria os índices.
 #pragma once
 #include <winsock2.h>
@@ -7,7 +7,7 @@
 typedef unsigned char u8;
 struct Dsm {
   void **obj; void **vt;
-  template<class R,class...A> R call(int i,A...a){ return ((R(*)(void*,A...))vt[i])(obj,a...); }
+  template<class R,class...A> R call(int i,A...a){ return ((R(__thiscall*)(void*,A...))vt[i])(obj,a...); }
   u8* Transform(u8*p,int n,int*o){return call<u8*>(1,p,n,o);}
   u8* Restore(u8*p,int n,int*o){return call<u8*>(2,p,n,o);}
   void Free(void*p){call<void>(3,p);}

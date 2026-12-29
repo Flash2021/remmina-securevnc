@@ -38,8 +38,8 @@ Advanced tab:
 | Server DSM plugin | Status |
 |---|---|
 | `SecureVNCPlugin64.dsm` 2.6 | tested |
-| `SecureVNCPlugin.dsm` (32-bit) | same protocol; not tested |
-| `MSRC4Plugin` 1.2.x / 1.4.0 | tested with the plugin built from the UltraVNC sources; RC4-128 only, VNC password login only |
+| `SecureVNCPlugin.dsm` (32-bit) | tested |
+| `MSRC4Plugin` 1.2.x / 1.4.0 | key file and password checked against the official 1.2.4 binary; full session with a build from the UltraVNC sources. RC4-128 only, VNC password login only |
 | `AESV2`, `AESV3`, `ARC4`, `ARC4V3` | not supported: no original copy was available to test against |
 
 A `.dsm` file is a Windows library and cannot be loaded on Linux, so this plugin
@@ -54,7 +54,7 @@ Notes on MSRC4Plugin:
   useful with old servers. The test server was UltraVNC 1.4.3 with small stubs added to the plugin
   so that it would load; really old servers have not been tested.
 - In that test UltraVNC 1.4.3 handed the plugin a garbled VNC password, so password mode was
-  checked with the right password supplied by the stub. Prefer `rc4.key` if password mode fails.
+  checked there with the right password supplied by the stub. Prefer `rc4.key` if password mode fails.
 - In this mode images use only ZRLE, Hextile, Raw and CopyRect.
 
 ## Security
@@ -81,7 +81,7 @@ it blocks the address for a while. Wait a minute or two without retrying.
     tests/lab.sh build/svnc-test /path/to/SecureVNCPlugin64.dsm /tmp/lab
 
 `lab.sh` loads the real DSM under Wine as a localhost server and checks 30 cases. It needs `wine`,
-`g++-mingw-w64-x86-64`, `tigervnc-standalone-server` and your own copy of the DSM.
+`g++-mingw-w64-x86-64` (or `g++-mingw-w64-i686` for the 32-bit DSM), `tigervnc-standalone-server` and your own copy of the DSM.
 
 `tests/msrc4_server.py` is a small MSRC4 test server that needs no Wine, and `tests/filter_test.c`
 checks the stream filter used in that mode.
